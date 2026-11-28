@@ -77,6 +77,7 @@ fn main() {
             // Project actions
             open_in_editor,
             open_in_terminal,
+            open_in_file_manager,
             detect_installed_editors,
             save_editor_settings,
             load_editor_settings,
