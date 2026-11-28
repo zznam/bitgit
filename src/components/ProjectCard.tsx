@@ -36,6 +36,7 @@ import {
   ChevronUp,
   Star,
   Terminal,
+  FolderOpen,
   Copy,
   Archive,
   Edit2,
@@ -374,6 +375,14 @@ export function ProjectCard({ project, labelCatalog = [] }: ProjectCardProps) {
       toast.success('Folder path copied');
     } catch (error) {
       toast.error(`Could not copy the folder path: ${errorText(error)}`);
+    }
+  };
+
+  const handleOpenFolder = async () => {
+    try {
+      await invoke('open_in_file_manager', { projectId: project.id });
+    } catch (error) {
+      toast.error(`Failed to open the folder: ${errorText(error)}`);
     }
   };
 
@@ -800,6 +809,17 @@ export function ProjectCard({ project, labelCatalog = [] }: ProjectCardProps) {
             >
               <HistoryIcon className="w-4 h-4" />
               Save &amp; Recover
+            </button>
+          )}
+
+          {project.localPath && (
+            <button
+              onClick={() => void handleOpenFolder()}
+              aria-label="Open folder"
+              className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-teal-600 dark:hover:text-teal-400 hover:bg-teal-50 dark:hover:bg-gray-700 rounded-lg transition-colors"
+              title="Show this project's folder in your file manager"
+            >
+              <FolderOpen className="w-4 h-4" />
             </button>
           )}
 

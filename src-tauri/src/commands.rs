@@ -684,6 +684,55 @@ pub async fn open_in_terminal(project_id: String) -> Result<(), String> {
     spawn_terminal(&plain_path(dir))
 }
 
+/// Show a saved project's folder in the system file manager (Finder, File Explorer, or the desktop's
+/// default). Like the terminal, only tracked folders open, and the folder is passed as a plain argument.
+#[tauri::command]
+pub async fn open_in_file_manager(project_id: String) -> Result<(), String> {
+    let project = find_project(&project_id)?;
+    let local_path = project
+        .local_path
+        .ok_or_else(|| "This project has no local folder".to_string())?;
+    let dir = std::fs::canonicalize(&local_path)
+        .map_err(|e| format!("Cannot open {}: {}", local_path, e))?;
+    if !dir.is_dir() {
+        return Err(format!("Not a folder: {}", local_path));
+    }
+    spawn_file_manager(&plain_path(dir))
+}
+
+#[cfg(target_os = "macos")]
+fn spawn_file_manager(dir: &std::path::Path) -> Result<(), String> {
+    let child = std::process::Command::new("/usr/bin/open")
+        .arg(dir)
+        .spawn()
+        .map_err(|e| format!("Failed to open Finder: {}", e))?;
+    detach(child);
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn spawn_file_manager(dir: &std::path::Path) -> Result<(), String> {
+    // explorer.exe reports a non-zero exit code even on success, so only a failed launch is an error.
+    let child = std::process::Command::new("explorer.exe")
+        .arg(dir)
+        .spawn()
+        .map_err(|e| format!("Failed to open File Explorer: {}", e))?;
+    detach(child);
+    Ok(())
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn spawn_file_manager(dir: &std::path::Path) -> Result<(), String> {
+    let opener = resolve_command("xdg-open")
+        .ok_or_else(|| "No file manager found. Install xdg-utils to open folders.".to_string())?;
+    let child = std::process::Command::new(opener)
+        .arg(dir)
+        .spawn()
+        .map_err(|e| format!("Failed to open the file manager: {}", e))?;
+    detach(child);
+    Ok(())
+}
+
 // canonicalize() gives Windows verbatim paths (\\?\C:\..., or \\?\UNC\server\share for mapped and
 // network drives), which terminals do not accept as a working directory. Return the ordinary form.
 fn plain_path(path: std::path::PathBuf) -> std::path::PathBuf {
